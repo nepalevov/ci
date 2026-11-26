@@ -187,6 +187,7 @@ jobs:
           fi
 
           # Create a key, e.g. for artifacts and SARIF names, based on the first image, with special chars replaced
+          # HACK: ensure to keep `@`: it separates the key from the platform in artifact names
           key="$(tr -c 'A-Za-z0-9._\n-' '-' <<<"${images[0]:-image}")"
 
           case "$REGISTRY_LOGIN" in
@@ -365,7 +366,7 @@ jobs:
         if: ${{ inputs.push }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: docker-digests-${{ needs.plan.outputs.key }}-${{ matrix.pair }}
+          name: docker-digests-${{ needs.plan.outputs.key }}@${{ matrix.pair }}
           path: ${{ runner.temp }}/digests/*
           if-no-files-found: error
           retention-days: 7
@@ -387,7 +388,7 @@ jobs:
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           path: ${{ runner.temp }}/digests
-          pattern: docker-digests-${{ needs.plan.outputs.key }}-*
+          pattern: docker-digests-${{ needs.plan.outputs.key }}@*
           merge-multiple: true
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@37fe631027851001ddb9b187196cc803df7f5f0e # v4.3.0
