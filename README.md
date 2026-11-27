@@ -1195,7 +1195,11 @@ jobs:
           delete-ghost-images: true # Delete indexes with no manifests
           delete-partial-images: true # Delete indexes which refer to at least one non-existent manifest
           delete-orphaned-images: true # Delete dangling referrers, e.g. SBOMs, signatures, etc. that refer to non-existent digest
+          older-than: 1 day
 ```
+
+> [!note]
+> `older-than` is not mandatory, but it handles (rare) race condition for container images that are currently in process of publishing by [Docker workflow](#docker-workflow)
 
 #### Trigger deployment of development environment in GitLab
 
