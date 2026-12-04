@@ -25,8 +25,7 @@
 #                                             Default: ["ai-dial*"]
 #   - Secrets:
 #     - ACTIONS_BOT_TOKEN:                    GitHub token with permissions to create/update comments
-#     - DEPLOY_HOST:                          GitLab instance hostname (e.g. gitlab.com)
-#     - E2E_ADMIN:                            A name of an application user with admin privileges
+#     - E2E_ADMIN:                           A name of an application user with admin privileges
 #     - E2E_OVERLAY_USERNAME:                 Name(s) of application user(s) for ai-dial-chat (overlay) tests
 #     - E2E_USERNAME:                         Name(s) of application user(s) for ai-dial-chat tests
 #     - E2E_PASSWORD:                         Password for the application users
@@ -140,7 +139,7 @@ jobs:
           echo "All required values are present."
       - name: Deploy environment
         id: deploy
-        uses: digital-blueprint/gitlab-pipeline-trigger-action@9ce6377a88205c23d9978fd64b6fb0bef7320be4 # v1.4.3
+        uses: digital-blueprint/gitlab-pipeline-trigger-action@4b9a6f546e3321481b63d46be58c5c7b2312eeb8 # v1.4.5
         with:
           host: ${{ vars.DEPLOY_HOST }}
           trigger_token: ${{ secrets.DEPLOY_TRIGGER_TOKEN }}

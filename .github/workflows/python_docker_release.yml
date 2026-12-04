@@ -120,7 +120,7 @@ on:
       dockerhub-enabled:
         type: boolean
         description: Publish Docker images to Docker Hub (requires DOCKERHUB_LOGIN and DOCKERHUB_TOKEN secrets)
-        default: true
+        default: false
       trivy-enabled:
         type: boolean
         description: Enable Trivy scanning
@@ -269,4 +269,4 @@ jobs:
           make-latest: ${{ needs.calculate_version.outputs.is-latest == 'true' }}
           extra-commit-command: |
             git add pyproject.toml
-            git commit -m '[skip ci] Update version' || true # upstream branch may already be updated
+            git commit --no-verify -m '[skip ci] Update version' || true # upstream branch may already be updated

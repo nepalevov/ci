@@ -60,7 +60,7 @@
         - [Secrets](#secrets)
         - [Outputs](#outputs)
         - [Multiple images](#multiple-images)
-      - [Docker Hub image visibility](#docker-hub-image-visibility)
+      - [Docker Hub](#docker-hub)
   - [Contributing](#contributing)
 
 ## Overview
@@ -90,11 +90,11 @@ These workflows could be imported to any repository under EPAM GitHub organizati
 > [!tip]
 > [Creating secrets for a repository](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#creating-secrets-for-a-repository)
 
-| Name                | Example value                    | Required | Description                                                                          |
-| ------------------- | -------------------------------- | -------- | ------------------------------------------------------------------------------------ |
-| `ACTIONS_BOT_TOKEN` | `ghp_1234567890abcdef1234567890` | true     | Personal access token for CI/CD automation user with `repo`, `write:packages` scopes |
-| `DOCKERHUB_LOGIN`   | `ai-dial-bot`                    | false    | Docker Hub username. Required unless `dockerhub-enabled: false` is set               |
-| `DOCKERHUB_TOKEN`   | `dckr_pat_1234567890abcdef`      | false    | Docker Hub access token. Required unless `dockerhub-enabled: false` is set           |
+| Name                | Example value                    | Required | Description                                                                                               |
+| ------------------- | -------------------------------- | -------- | --------------------------------------------------------------------------------------------------------- |
+| `ACTIONS_BOT_TOKEN` | `ghp_1234567890abcdef1234567890` | true     | Personal access token for CI/CD automation user with `repo`, `write:packages` scopes                      |
+| `DOCKERHUB_LOGIN`   | `ai-dial-bot`                    | false    | Docker Hub username. Required only if `dockerhub-enabled: true` is set, see [Docker Hub](#docker-hub)     |
+| `DOCKERHUB_TOKEN`   | `dckr_pat_1234567890abcdef`      | false    | Docker Hub access token. Required only if `dockerhub-enabled: true` is set, see [Docker Hub](#docker-hub) |
 
 ### Branching
 
@@ -134,6 +134,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write
+  security-events: write
 
 jobs:
   release:
@@ -215,6 +219,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
+
 jobs:
   run_tests:
     uses: nepalevov/ci/.github/workflows/node_pr.yml@main
@@ -243,10 +251,10 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  packages: write
-  security-events: write
-  id-token: write
+  contents: write # version commit, tag, GitHub release
+  packages: write # image push
+  security-events: write # Trivy SARIF upload
+  id-token: write # npm trusted publishing
 
 jobs:
   release:
@@ -312,6 +320,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read # checkout
+  packages: read # private GitHub Packages dependencies
+  security-events: write # Trivy SARIF upload
+
 jobs:
   run_tests:
     uses: nepalevov/ci/.github/workflows/java_pr.yml@main
@@ -339,6 +352,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # version commit, tag, GitHub release, dependency graph
+  packages: write # image push, package publish
+  security-events: write # Trivy SARIF upload
+
 jobs:
   release:
     uses: nepalevov/ci/.github/workflows/java_release.yml@main
@@ -347,8 +365,8 @@ jobs:
     secrets: inherit
 ```
 
-> [!note]
-> See [Docker Hub image visibility](#docker-hub-image-visibility) for image visibility caveats.
+> [!tip]
+> Also check [Docker Hub](#docker-hub) section
 
 #### Publishing a package (Maven)
 
@@ -436,7 +454,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@e14015d583714f6e62063499dc959a02595150a1 # v2.21.1
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           disable-telemetry: true
           disable-sudo-and-containers: true
@@ -482,11 +500,11 @@ jobs:
             core.setOutput('base_sha', base_sha);
             core.setOutput('head_sha', head_sha);
       - name: Download and submit dependency graph
-        uses: gradle/actions/dependency-submission@f29f5a9d7b09a7c6b29859002d29d24e1674c884 # v5.0.1
+        uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
         with:
           dependency-graph: download-and-submit
       - id: dependency-review
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with:
           retry-on-snapshot-warnings: true
           retry-on-snapshot-warnings-timeout: 600 # let GitHub process both graphs up to 10 minutes
@@ -591,6 +609,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
+
 jobs:
   run_tests:
     uses: nepalevov/ci/.github/workflows/python_docker_pr.yml@main
@@ -618,6 +640,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # version commit, tag, GitHub release
+  packages: write # image push
+  security-events: write # Trivy SARIF upload
+
 jobs:
   release:
     uses: nepalevov/ci/.github/workflows/python_docker_release.yml@main
@@ -626,8 +653,8 @@ jobs:
     secrets: inherit
 ```
 
-> [!note]
-> See [Docker Hub image visibility](#docker-hub-image-visibility) for image visibility caveats.
+> [!tip]
+> Also check [Docker Hub](#docker-hub) section
 
 #### PR Workflow (package)
 
@@ -643,6 +670,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
 
 jobs:
   run_tests:
@@ -670,6 +701,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write # version commit, tag, GitHub release
+  security-events: write # Trivy SARIF upload
 
 jobs:
   release:
@@ -758,6 +793,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
+
 jobs:
   run_tests:
     uses: nepalevov/ci/.github/workflows/python_docker_pr.yml@main
@@ -787,6 +826,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # version commit, tag, GitHub release
+  packages: write # image push
+  security-events: write # Trivy SARIF upload
+
 jobs:
   release:
     uses: nepalevov/ci/.github/workflows/python_docker_release.yml@main
@@ -796,8 +840,8 @@ jobs:
     secrets: inherit
 ```
 
-> [!note]
-> See [Docker Hub image visibility](#docker-hub-image-visibility) for image visibility caveats.
+> [!tip]
+> Also check [Docker Hub](#docker-hub) section
 
 #### PR Workflow (package)
 
@@ -813,6 +857,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
+
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
 
 jobs:
   run_tests:
@@ -842,6 +890,10 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: write # version commit, tag, GitHub release
+  security-events: write # Trivy SARIF upload
 
 jobs:
   release:
@@ -903,6 +955,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+permissions:
+  contents: read # checkout
+  security-events: write # Trivy SARIF upload
+
 jobs:
   run_tests:
     uses: nepalevov/ci/.github/workflows/generic_docker_pr.yml@main
@@ -930,6 +986,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # version commit, tag, GitHub release
+  packages: write # image push
+  security-events: write # Trivy SARIF upload
+
 jobs:
   release:
     uses: nepalevov/ci/.github/workflows/generic_docker_release.yml@main
@@ -938,8 +999,8 @@ jobs:
     secrets: inherit
 ```
 
-> [!note]
-> See [Docker Hub image visibility](#docker-hub-image-visibility) for image visibility caveats.
+> [!tip]
+> Also check [Docker Hub](#docker-hub) section
 
 ### Others
 
@@ -979,6 +1040,9 @@ name: Slash Command Dispatch
 on:
   issue_comment:
     types: [created]
+
+permissions: {} # ACTIONS_BOT_TOKEN is used instead of GITHUB_TOKEN
+
 jobs:
   slashCommandDispatch:
     runs-on: ubuntu-latest
@@ -1140,7 +1204,7 @@ runs:
     # Example of saving test artifacts
     - name: Upload test artifacts
       if: always()
-      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: ${{ inputs.report-prefix }}-test-artifacts
         path: |
@@ -1189,7 +1253,7 @@ jobs:
     permissions:
       packages: write
     steps:
-      - uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f # v1.2.2
+      - uses: dataaxiom/ghcr-cleanup-action@ac45a8c04b1eb4b27974ca79a0a74f344c93664b # v1.3.0
         with:
           delete-untagged: true
           delete-ghost-images: true # Delete indexes with no manifests
@@ -1223,13 +1287,15 @@ on:
     types:
       - completed
 
+permissions: {}
+
 jobs:
   gitlab-dev-deploy:
     if: |
       github.event_name == 'workflow_dispatch' ||
       github.event.registry_package.package_version.container_metadata.tag.name == 'development' ||
       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'development')
-    uses: nepalevov/ci/.github/workflows/deploy-development.yml@main
+    uses: nepalevov/ci/.github/workflows/trigger-gitlab-pipeline.yml@main
     with:
       gitlab-project-id: "1487"
     secrets:
@@ -1253,6 +1319,8 @@ on:
     types:
       - completed
 
+permissions: {}
+
 jobs:
   trigger:
     if: |
@@ -1273,7 +1341,7 @@ jobs:
             gitlab-project-id: "1337"
 
     name: Deploy to ${{ matrix.environment-name }}
-    uses: nepalevov/ci/.github/workflows/deploy-development.yml@main
+    uses: nepalevov/ci/.github/workflows/trigger-gitlab-pipeline.yml@main
     with:
       gitlab-project-id: ${{ matrix.gitlab-project-id }}
       environment-name: ${{ matrix.environment-name }}
@@ -1357,7 +1425,6 @@ jobs:
     with:
       images: |
         ${{ github.repository }}
-      java-version: "21"
       scan-tag: ${{ inputs.scan-tag }}
       force-image-scan: ${{ inputs.force-image-scan || false }}
 ```
@@ -1375,13 +1442,15 @@ Inputs:
 | `osv-image-scan`           | boolean | `true`                       | OSV scan of the image OS packages. Turn off if the image does not fit the runner disk |
 | `scan-tag`                 | string  | `""`                         | Manual run: scan only this git tag                                                    |
 | `force-image-scan`         | boolean | `false`                      | Manual run: run the OSV image scan even if `osv-image-scan` is off                    |
-| `java-version`             | string  | `21`                         | Java version for Gradle projects                                                      |
-| `java-distribution`        | string  | `temurin`                    | Java distribution for Gradle projects                                                 |
+| `java-version`             | string  | `21`                         | Deprecated, no effect (a non-default value prints a warning). See below               |
+| `java-distribution`        | string  | `temurin`                    | Deprecated, no effect (a non-default value prints a warning). See below               |
 | `trivy-version`            | string  | `v0.75.0`                    | Trivy version                                                                         |
 | `trivy-db-repository`      | string  | mirrors of `trivy-db:2`      | Trivy DB repositories, comma-separated                                                |
 | `trivy-java-db-repository` | string  | mirrors of `trivy-java-db:1` | Trivy Java DB repositories, comma-separated                                           |
 | `retention-days`           | number  | `90`                         | Retention of the `sca-report` artifact                                                |
 | `runs-on`                  | string  | `["ubuntu-24.04"]`           | JSON list of runner labels. The runner needs docker for the image scan                |
+
+Gradle projects: Temurin 11, 17, 21 and 25 are installed, and for every scanned ref the lockfile step of the engine picks the newest of them that the Gradle of the ref's wrapper can run on. A repository that needs a specific Gradle JVM declares it in `gradle/gradle-daemon-jvm.properties`. A ref without a parseable wrapper Gradle version fails with that reason.
 
 To keep paths that are not shipped (tests, examples) out of the scan, list them in `trivy.yaml` in the repository root:
 
@@ -1797,10 +1866,15 @@ jobs:
           password: ${{ secrets.ACTIONS_BOT_TOKEN }}
 ```
 
-#### Docker Hub image visibility
+#### Docker Hub
 
-> [!note]
-> Docker Hub repository visibility cannot be set during push. Thus, in contradiction to GitHub Container Registry (GHCR), image visibility is not synchronized with GitHub repository visibility. New repositories inherit the org default visibility (set to **private**). To make an image public, an org administrator [must change the repository visibility](https://docs.docker.com/docker-hub/repos/manage/access/) manually.
+Release workflows can publish images to Docker Hub (`docker.io`) registry in addition to GitHub Container Registry (GHCR). Disabled by default, can be enabled by `dockerhub-enabled: true` input.
+
+To make publishing work:
+
+1. Add `DOCKERHUB_LOGIN` and `DOCKERHUB_TOKEN` [repository secrets](#repository-secrets)
+
+Docker Hub repository visibility cannot be set during push. Thus, in contradiction to GHCR, image visibility is not synchronized with GitHub repository visibility. New repositories inherit the org default visibility (currently **private**). To make an image public, ask administrator to [change the repository visibility](https://docs.docker.com/docker-hub/repos/manage/access/)
 
 ## Contributing
 

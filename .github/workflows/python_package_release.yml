@@ -154,7 +154,6 @@ jobs:
     runs-on: ${{ fromJSON(inputs.runs-on) }}
     permissions:
       contents: write
-      packages: write
       security-events: write
     needs:
       - calculate_version
@@ -198,4 +197,4 @@ jobs:
           artifacts: "dist/*"
           extra-commit-command: |
             git add pyproject.toml
-            git commit -m '[skip ci] Update version' || true # upstream branch may already be updated
+            git commit --no-verify -m '[skip ci] Update version' || true # upstream branch may already be updated
